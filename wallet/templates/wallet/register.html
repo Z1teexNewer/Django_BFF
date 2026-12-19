@@ -1,0 +1,39 @@
+{% extends "wallet/base.html" %}
+
+{% block title %}Регистрация — P2P Кошелёк{% endblock %}
+
+{% block content %}
+<article class="auth-card">
+  <header><h2>Регистрация</h2></header>
+  <form method="post" action="{% url 'wallet:register' %}" novalidate>
+    {% csrf_token %}
+
+    {{ form.non_field_errors }}
+
+    <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+    {{ form.username }}
+    {{ form.username.errors }}
+
+    <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+    {{ form.email }}
+    {{ form.email.errors }}
+
+    <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+    {{ form.password }}
+    {% if form.password.help_text %}
+      <small>{{ form.password.help_text }}</small>
+    {% endif %}
+    {{ form.password.errors }}
+
+    <label for="{{ form.password_confirm.id_for_label }}">{{ form.password_confirm.label }}</label>
+    {{ form.password_confirm }}
+    {{ form.password_confirm.errors }}
+
+    <button type="submit">Создать аккаунт</button>
+  </form>
+  <footer>
+    <span class="muted">Уже есть аккаунт? <a href="{% url 'wallet:login' %}">Войти</a></span>
+  </footer>
+</article>
+{% endblock %}
+

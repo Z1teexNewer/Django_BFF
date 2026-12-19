@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}P2P Кошелёк{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    .flash {
+      padding: 0.75rem 1rem;
+      border-radius: var(--pico-border-radius);
+      margin-bottom: 1rem;
+      border-left: 4px solid;
+    }
+    .flash-success { background: #e8f5e9; border-color: #2e7d32; color: #1b5e20; }
+    .flash-error   { background: #ffebee; border-color: #c62828; color: #b71c1c; }
+    .flash-warning { background: #fff8e1; border-color: #ef6c00; color: #e65100; }
+    .flash-info    { background: #e3f2fd; border-color: #1565c0; color: #0d47a1; }
+    .nav-logout-form { margin: 0; display: inline; }
+    .nav-logout-btn { padding: 0.3rem 0.75rem; margin: 0; font-size: 0.875rem; }
+    .errorlist { color: #c62828; list-style: none; padding-left: 0; margin: 0.25rem 0 0.75rem; font-size: 0.9rem; }
+    .auth-card { max-width: 460px; margin: 2rem auto; }
+    .muted { color: var(--pico-muted-color); font-size: 0.9rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .badge-active { background: #e8f5e9; color: #1b5e20; }
+    .badge-frozen { background: #fff8e1; color: #e65100; }
+    .badge-closed { background: #eceff1; color: #455a64; }
+    .amount-pos { color: #2e7d32; font-weight: 600; }
+    .amount-neg { color: #c62828; font-weight: 600; }
+    .btn-sm { padding: 0.25rem 0.6rem; font-size: 0.85rem; margin: 0; width: auto; }
+    .inline-form { display: inline; margin: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <ul>
+        <li><a href="{% url 'wallet:dashboard' %}"><strong>P2P Кошелёк</strong></a></li>
+      </ul>
+      <ul>
+        {% if request.session.access_token %}
+          <li><a href="{% url 'wallet:dashboard' %}">Счета</a></li>
+          <li><a href="{% url 'wallet:transfer' %}">Перевод</a></li>
+          <li><a href="{% url 'wallet:contacts' %}">Контакты</a></li>
+          <li class="muted">{{ request.session.email }}</li>
+          <li>
+            <form method="post" action="{% url 'wallet:logout' %}" class="nav-logout-form">
+              {% csrf_token %}
+              <button type="submit" class="outline secondary nav-logout-btn">Выйти</button>
+            </form>
+          </li>
+        {% else %}
+          <li><a href="{% url 'wallet:login' %}">Вход</a></li>
+          <li><a href="{% url 'wallet:register' %}">Регистрация</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="flash flash-{{ message.tags|default:'info' }}" role="alert">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    document.addEventListener("click", function (event) {
+      const btn = event.target.closest("[data-copy-uuid]");
+      if (!btn) return;
+      const value = btn.getAttribute("data-copy-uuid");
+      if (!value || !navigator.clipboard) return;
+      navigator.clipboard.writeText(value).then(function () {
+        const original = btn.textContent;
+        btn.textContent = "Скопировано";
+        setTimeout(function () { btn.textContent = original; }, 1500);
+      });
+    });
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

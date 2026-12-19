@@ -1,0 +1,14 @@
+{% extends "wallet/base.html" %}
+
+{% block title %}Сервис недоступен — P2P Кошелёк{% endblock %}
+
+{% block content %}
+<article class="auth-card">
+  <header><h2>Платёжный сервис временно недоступен</h2></header>
+  <p>{{ error_message|default:"Не удалось подключиться к платёжному сервису. Попробуйте обновить страницу позже." }}</p>
+  <footer>
+    <a href="{% url 'wallet:dashboard' %}" role="button" class="outline">Повторить</a>
+  </footer>
+</article>
+{% endblock %}
+

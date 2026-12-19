@@ -1,0 +1,105 @@
+{% extends "wallet/base.html" %}
+{% load money_tags %}
+
+{% block title %}Счета — P2P Кошелёк{% endblock %}
+
+{% block content %}
+<section>
+  <header>
+    <h2>Мои счета</h2>
+    <p class="muted">Активных/незакрытых счетов: {{ non_closed_count }} из {{ max_accounts }}</p>
+  </header>
+
+  {% if accounts %}
+    <figure>
+      <table>
+        <thead>
+          <tr>
+            <th>Валюта</th>
+            <th>Баланс</th>
+            <th>Статус</th>
+            <th>UUID счёта</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for acc in accounts %}
+            <tr>
+              <td><strong>{{ acc.currency }}</strong></td>
+              <td><strong>{{ acc.balance|format_amount:acc.currency }}</strong></td>
+              <td>
+                {% if acc.status == "ACTIVE" %}
+                  <span class="badge badge-active">ACTIVE</span>
+                {% elif acc.status == "FROZEN" %}
+                  <span class="badge badge-frozen">FROZEN</span>
+                {% else %}
+                  <span class="badge badge-closed">{{ acc.status }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <code class="mono" title="{{ acc.id }}">{{ acc.id|short_uuid }}</code>
+                <button type="button" class="outline secondary btn-sm" data-copy-uuid="{{ acc.id }}">Копировать</button>
+              </td>
+              <td>
+                <a href="{% url 'wallet:account_transactions' acc.id %}" role="button" class="outline btn-sm">История</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </figure>
+  {% else %}
+    <article>
+      <p>У вас пока нет открытых счетов. Откройте первый счёт в нужной валюте ниже.</p>
+    </article>
+  {% endif %}
+</section>
+
+<div class="grid">
+  <article>
+    <header><h3>Открыть новый счёт</h3></header>
+    <form method="post" action="{% url 'wallet:create_account' %}">
+      {% csrf_token %}
+      <label for="{{ create_account_form.currency.id_for_label }}">{{ create_account_form.currency.label }}</label>
+      {{ create_account_form.currency }}
+      {% if can_create_account %}
+        <button type="submit">Открыть счёт</button>
+      {% else %}
+        <button type="submit" disabled>Достигнут лимит ({{ max_accounts }} счетов)</button>
+      {% endif %}
+    </form>
+  </article>
+
+  {% if enable_demo_deposits %}
+    <article>
+      <header>
+        <h3>Пополнить счёт (Демо)</h3>
+        <small class="muted">Лимит одного пополнения: до {{ demo_deposit_max_amount }} единиц валюты.</small>
+      </header>
+      {% if deposit_form %}
+        <form method="post" action="{% url 'wallet:deposit' %}" novalidate>
+          {% csrf_token %}
+          {{ deposit_form.idempotency_key }}
+          {{ deposit_form.non_field_errors }}
+
+          <label for="{{ deposit_form.account_id.id_for_label }}">{{ deposit_form.account_id.label }}</label>
+          {{ deposit_form.account_id }}
+          {{ deposit_form.account_id.errors }}
+
+          <label for="{{ deposit_form.amount.id_for_label }}">{{ deposit_form.amount.label }}</label>
+          {{ deposit_form.amount }}
+          {{ deposit_form.amount.errors }}
+
+          <label for="{{ deposit_form.description.id_for_label }}">{{ deposit_form.description.label }}</label>
+          {{ deposit_form.description }}
+          {{ deposit_form.description.errors }}
+
+          <button type="submit">Пополнить</button>
+        </form>
+      {% else %}
+        <p class="muted">Откройте хотя бы один активный счёт, чтобы выполнить пополнение.</p>
+      {% endif %}
+    </article>
+  {% endif %}
+</div>
+{% endblock %}

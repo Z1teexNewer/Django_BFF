@@ -1,0 +1,91 @@
+{% extends "wallet/base.html" %}
+{% load money_tags %}
+
+{% block title %}История операций — P2P Кошелёк{% endblock %}
+
+{% block content %}
+<header>
+  <h2>История операций</h2>
+  {% if account %}
+    <p>
+      Счёт <code class="mono">{{ account.id }}</code>
+      ({{ account.currency }}) — текущий баланс:
+      <strong>{{ account.balance|format_amount:account.currency }}</strong>
+    </p>
+  {% else %}
+    <p class="muted">Счёт: <code class="mono">{{ account_id }}</code></p>
+  {% endif %}
+</header>
+
+{% if cursor_error %}
+  <div class="flash flash-warning" role="alert">
+    Курсор пагинации невалиден или устарел.
+  </div>
+  <p><a href="{% url 'wallet:account_transactions' account_id %}" role="button" class="outline">Вернуться на первую страницу</a></p>
+{% elif error_message %}
+  <div class="flash flash-error" role="alert">{{ error_message }}</div>
+  <p><a href="{% url 'wallet:dashboard' %}" role="button" class="outline">К списку счетов</a></p>
+{% elif items %}
+  <figure>
+    <table>
+      <thead>
+        <tr>
+          <th>Дата (UTC)</th>
+          <th>Тип</th>
+          <th>Сумма</th>
+          <th>Статус</th>
+          <th>Комментарий</th>
+          <th>Транзакция</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>
+              {% if item.created_at_dt %}
+                {{ item.created_at_dt|date:"d.m.Y H:i:s" }}
+              {% else %}
+                {{ item.created_at }}
+              {% endif %}
+            </td>
+            <td>{{ item.type }}</td>
+            <td>
+              {% if item.amount >= 0 %}
+                <span class="amount-pos">{{ item.amount|format_signed_amount:account.currency }}</span>
+              {% else %}
+                <span class="amount-neg">{{ item.amount|format_signed_amount:account.currency }}</span>
+              {% endif %}
+            </td>
+            <td>{{ item.status }}</td>
+            <td>{{ item.description|default:"—" }}</td>
+            <td><code class="mono" title="{{ item.transaction_id }}">{{ item.transaction_id|short_uuid }}</code></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </figure>
+
+  <nav>
+    <ul>
+      <li><a href="{% url 'wallet:dashboard' %}" role="button" class="outline secondary">К счетам</a></li>
+      {% if current_cursor %}
+        <li><a href="{% url 'wallet:account_transactions' account_id %}" role="button" class="outline">В начало</a></li>
+      {% endif %}
+    </ul>
+    <ul>
+      {% if has_more and next_cursor %}
+        <li>
+          <a href="{% url 'wallet:account_transactions' account_id %}?cursor={{ next_cursor|urlencode }}" role="button">
+            Следующая страница
+          </a>
+        </li>
+      {% endif %}
+    </ul>
+  </nav>
+{% else %}
+  <article>
+    <p>По этому счёту пока нет операций.</p>
+    <a href="{% url 'wallet:dashboard' %}" role="button" class="outline">К списку счетов</a>
+  </article>
+{% endif %}
+{% endblock %}

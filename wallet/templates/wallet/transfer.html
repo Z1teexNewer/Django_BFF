@@ -1,0 +1,92 @@
+{% extends "wallet/base.html" %}
+{% load money_tags %}
+
+{% block title %}Перевод — P2P Кошелёк{% endblock %}
+
+{% block content %}
+<h2>Перевод средств</h2>
+
+{% if receipt %}
+  <article>
+    <header><h3>Квитанция перевода</h3></header>
+    <dl>
+      <dt>ID транзакции</dt>
+      <dd><code class="mono">{{ receipt.transaction_id }}</code></dd>
+      <dt>Статус</dt>
+      <dd><span class="badge badge-active">{{ receipt.status }}</span></dd>
+      <dt>Сумма</dt>
+      <dd><strong>{{ receipt.amount_formatted }}</strong></dd>
+      <dt>Счёт списания</dt>
+      <dd><code class="mono">{{ receipt.from_account_id }}</code></dd>
+      <dt>Счёт зачисления</dt>
+      <dd><code class="mono">{{ receipt.to_account_id }}</code></dd>
+      {% if receipt.description %}
+        <dt>Комментарий</dt>
+        <dd>{{ receipt.description }}</dd>
+      {% endif %}
+    </dl>
+    <footer>
+      <a href="{% url 'wallet:dashboard' %}" role="button" class="outline">К списку счетов</a>
+    </footer>
+  </article>
+{% endif %}
+
+{% if not active_accounts %}
+  <article>
+    <p>У вас нет активных счетов для перевода. Сначала откройте счёт на главной странице.</p>
+    <a href="{% url 'wallet:dashboard' %}" role="button">Перейти к счетам</a>
+  </article>
+{% else %}
+  <article>
+    <form method="post" action="{% url 'wallet:transfer' %}" novalidate>
+      {% csrf_token %}
+      {{ form.idempotency_key }}
+      {{ form.non_field_errors }}
+
+      <label for="{{ form.from_account_id.id_for_label }}">{{ form.from_account_id.label }}</label>
+      {{ form.from_account_id }}
+      {{ form.from_account_id.errors }}
+
+      {% if contacts %}
+        <label for="saved-contact-select">Выбрать из контактов (необязательно)</label>
+        <select id="saved-contact-select">
+          <option value="">— Ввести UUID вручную —</option>
+          {% for contact in contacts %}
+            <option value="{{ contact.account_id }}">
+              {{ contact.name }} ({{ contact.currency }}) — {{ contact.account_id|short_uuid }}
+            </option>
+          {% endfor %}
+        </select>
+      {% endif %}
+
+      <label for="{{ form.to_account_id.id_for_label }}">{{ form.to_account_id.label }}</label>
+      {{ form.to_account_id }}
+      {{ form.to_account_id.errors }}
+
+      <label for="{{ form.amount.id_for_label }}">{{ form.amount.label }}</label>
+      {{ form.amount }}
+      {{ form.amount.errors }}
+
+      <label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+      {{ form.description }}
+      {{ form.description.errors }}
+
+      <button type="submit">Перевести</button>
+    </form>
+  </article>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const contactSelect = document.getElementById("saved-contact-select");
+  const toAccountInput = document.getElementById("id_to_account_id");
+  if (contactSelect && toAccountInput) {
+    contactSelect.addEventListener("change", function () {
+      if (this.value) {
+        toAccountInput.value = this.value;
+      }
+    });
+  }
+</script>
+{% endblock %}

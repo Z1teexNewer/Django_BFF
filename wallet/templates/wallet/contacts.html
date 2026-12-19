@@ -1,0 +1,71 @@
+{% extends "wallet/base.html" %}
+{% load money_tags %}
+
+{% block title %}Контакты — P2P Кошелёк{% endblock %}
+
+{% block content %}
+<h2>Записная книжка получателей</h2>
+
+<div class="grid">
+  <section>
+    {% if contacts %}
+      <figure>
+        <table>
+          <thead>
+            <tr>
+              <th>Имя</th>
+              <th>Валюта</th>
+              <th>UUID счёта</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for contact in contacts %}
+              <tr>
+                <td><strong>{{ contact.name }}</strong></td>
+                <td>{{ contact.currency }}</td>
+                <td>
+                  <code class="mono" title="{{ contact.account_id }}">{{ contact.account_id|short_uuid }}</code>
+                  <button type="button" class="outline secondary btn-sm" data-copy-uuid="{{ contact.account_id }}">Копировать</button>
+                </td>
+                <td>
+                  <form method="post" action="{% url 'wallet:delete_contact' contact.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="outline secondary btn-sm">Удалить</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </figure>
+    {% else %}
+      <article>
+        <p>Сохранённых контактов пока нет. Добавьте счёт получателя справа, чтобы быстро выбирать его при переводе.</p>
+      </article>
+    {% endif %}
+  </section>
+
+  <article>
+    <header><h3>Добавить контакт</h3></header>
+    <form method="post" action="{% url 'wallet:contacts' %}" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+      {{ form.name }}
+      {{ form.name.errors }}
+
+      <label for="{{ form.account_id.id_for_label }}">{{ form.account_id.label }}</label>
+      {{ form.account_id }}
+      {{ form.account_id.errors }}
+
+      <label for="{{ form.currency.id_for_label }}">{{ form.currency.label }}</label>
+      {{ form.currency }}
+      {{ form.currency.errors }}
+
+      <button type="submit">Сохранить контакт</button>
+    </form>
+  </article>
+</div>
+{% endblock %}
