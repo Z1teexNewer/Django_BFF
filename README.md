@@ -69,12 +69,12 @@ Copy-Item .env.example .env
 
 Переменные окружения:
 - `DJANGO_SECRET_KEY` — секретный ключ Django (обязателен при `DJANGO_DEBUG=false`).
-- `DJANGO_DEBUG` — `true` / `false` (по умолчанию `true`).
+- `DJANGO_DEBUG` — `true` / `false` (по умолчанию `false`).
 - `DJANGO_ALLOWED_HOSTS` — список хостов через запятую (по умолчанию `127.0.0.1,localhost`).
 - `DJANGO_SECURE_COOKIES` — `false` локально на HTTP, `true` под HTTPS.
 - `GO_API_BASE_URL` — базовый URL Go-сервиса (по умолчанию `http://127.0.0.1:8080`).
 - `GO_ADMIN_API_KEY` — внутренний ключ для `POST /api/v1/deposits` (должен совпадать с `ADMIN_API_KEY` в Go).
-- `ENABLE_DEMO_DEPOSITS` — `true` / `false` (по умолчанию `true`).
+- `ENABLE_DEMO_DEPOSITS` — `true` / `false` (по умолчанию `false`).
 
 3. Применить миграции SQLite (`sessions`, `wallet`):
 

@@ -90,6 +90,7 @@ class DashboardAndAccountsTests(AuthenticatedTestCase):
         self.assertRedirects(resp_err, reverse("wallet:dashboard"), fetch_redirect_response=False)
 
 
+@override_settings(ENABLE_DEMO_DEPOSITS=True)
 class DepositTests(AuthenticatedTestCase):
     @override_settings(ENABLE_DEMO_DEPOSITS=False)
     def test_deposit_forbidden_when_feature_flag_disabled(self):

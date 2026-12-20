@@ -17,7 +17,7 @@ def _env_bool(name: str, default: bool) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
-DEBUG = _env_bool("DJANGO_DEBUG", True)
+DEBUG = _env_bool("DJANGO_DEBUG", False)
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
 if not SECRET_KEY:
@@ -99,5 +99,5 @@ GO_API_CONNECT_TIMEOUT = 3.0
 GO_API_READ_TIMEOUT = 10.0
 
 # Feature flags & limits
-ENABLE_DEMO_DEPOSITS = _env_bool("ENABLE_DEMO_DEPOSITS", True)
+ENABLE_DEMO_DEPOSITS = _env_bool("ENABLE_DEMO_DEPOSITS", False)
 DEMO_DEPOSIT_MAX_AMOUNT = Decimal("100000.00")
