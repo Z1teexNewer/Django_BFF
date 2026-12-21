@@ -203,6 +203,30 @@ class DepositTests(AuthenticatedTestCase):
         uuid.UUID(new_key)  # must be valid UUID
 
     @patch("wallet.views.accounts.get_go_client")
+    def test_deposit_missing_admin_key_shows_single_config_error(self, mock_get_client):
+        cm, _ = _mock_client_cm(
+            list_accounts=[self.sample_account],
+            deposit=GoTransientError(
+                "ADMIN_KEY_NOT_CONFIGURED",
+                "GO_ADMIN_API_KEY is not configured",
+                user_message="Демо-пополнение не настроено на сервере.",
+            ),
+        )
+        mock_get_client.return_value = cm
+
+        resp = self.client.post(
+            reverse("wallet:deposit"),
+            {
+                "account_id": self.account_id,
+                "amount": "10.00",
+                "idempotency_key": str(uuid.uuid4()),
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Демо-пополнение не настроено на сервере.")
+        self.assertNotContains(resp, "нажмите «Пополнить» повторно")
+
+    @patch("wallet.views.accounts.get_go_client")
     def test_deposit_401_flushes_session_and_redirects_to_login(self, mock_get_client):
         cm, _ = _mock_client_cm(
             list_accounts=[self.sample_account],

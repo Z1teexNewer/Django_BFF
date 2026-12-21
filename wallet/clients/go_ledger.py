@@ -202,7 +202,7 @@ class GoLedgerClient:
     ) -> dict[str, Any]:
         if not self._admin_api_key:
             raise GoUnavailableError(
-                code="SERVICE_UNAVAILABLE",
+                code="ADMIN_KEY_NOT_CONFIGURED",
                 message="GO_ADMIN_API_KEY is not configured",
                 user_message="Демо-пополнение не настроено на сервере.",
             )

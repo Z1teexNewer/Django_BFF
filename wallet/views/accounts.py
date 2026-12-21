@@ -95,11 +95,15 @@ def deposit_view(request: HttpRequest) -> HttpResponse:
                 description=description,
             )
         except GoTransientError as exc:
-            # Preserve the same Idempotency-Key so the user can retry safely.
-            form.add_error(
-                None,
-                f"{exc.user_message} Ключ операции сохранён — нажмите «Пополнить» повторно (двойного зачисления не будет).",
-            )
+            if exc.code == "ADMIN_KEY_NOT_CONFIGURED":
+                error_text = exc.user_message
+            else:
+                # Preserve the same Idempotency-Key so the user can retry safely.
+                error_text = (
+                    f"{exc.user_message} Ключ операции сохранён — нажмите «Пополнить» повторно "
+                    "(двойного зачисления не будет)."
+                )
+            form.add_error(None, error_text)
             return render(
                 request,
                 "wallet/dashboard.html",
