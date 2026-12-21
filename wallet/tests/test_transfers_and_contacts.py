@@ -1,3 +1,4 @@
+import time
 import uuid
 from unittest.mock import MagicMock, patch
 
@@ -5,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from wallet.clients import GoAuthError, GoBusinessError, GoTransientError
-from wallet.decorators import SESSION_ACCESS_TOKEN, SESSION_EMAIL, SESSION_USER_ID
+from wallet.decorators import SESSION_ACCESS_TOKEN, SESSION_EMAIL, SESSION_TOKEN_EXP, SESSION_USER_ID
 from wallet.models import Currency, SavedContact
 
 
@@ -38,6 +39,7 @@ class BaseWalletTestCase(TestCase):
         session = self.client.session
         session[SESSION_USER_ID] = self.user_id
         session[SESSION_ACCESS_TOKEN] = "valid-jwt"
+        session[SESSION_TOKEN_EXP] = time.time() + 3600
         session[SESSION_EMAIL] = "ivan@example.com"
         session.save()
 

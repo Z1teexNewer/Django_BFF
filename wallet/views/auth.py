@@ -10,7 +10,9 @@ from wallet.clients import GoLedgerError, get_go_client
 from wallet.decorators import (
     SESSION_ACCESS_TOKEN,
     SESSION_EMAIL,
+    SESSION_TOKEN_EXP,
     SESSION_USER_ID,
+    extract_jwt_exp,
     get_safe_next_url,
     is_authenticated,
 )
@@ -20,10 +22,13 @@ from wallet.forms import LoginForm, RegisterForm
 def _store_auth_session(
     request: HttpRequest, *, user_id: str, access_token: str, email: str
 ) -> None:
+    token_exp = extract_jwt_exp(access_token)
     request.session.cycle_key()
     request.session[SESSION_USER_ID] = user_id
     request.session[SESSION_ACCESS_TOKEN] = access_token
     request.session[SESSION_EMAIL] = email.strip().lower()
+    if token_exp is not None:
+        request.session[SESSION_TOKEN_EXP] = token_exp
 
 
 @never_cache

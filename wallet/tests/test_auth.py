@@ -1,3 +1,6 @@
+import base64
+import json
+import time
 import uuid
 from unittest.mock import MagicMock, patch
 
@@ -5,8 +8,27 @@ from django.test import TestCase
 from django.urls import reverse
 
 from wallet.clients import GoAuthError, GoBusinessError, GoTransientError
-from wallet.decorators import SESSION_ACCESS_TOKEN, SESSION_EMAIL, SESSION_USER_ID
+from wallet.decorators import (
+    SESSION_ACCESS_TOKEN,
+    SESSION_EMAIL,
+    SESSION_TOKEN_EXP,
+    SESSION_USER_ID,
+    extract_jwt_exp,
+)
 from wallet.forms import RegisterForm
+
+
+def _make_jwt(exp: int | float | bool | None = None) -> str:
+    header = base64.urlsafe_b64encode(b'{"alg":"HS256","typ":"JWT"}').rstrip(b"=").decode()
+    payload_dict: dict = {"sub": str(uuid.uuid4())}
+    if exp is not None:
+        payload_dict["exp"] = exp
+    payload = (
+        base64.urlsafe_b64encode(json.dumps(payload_dict).encode("utf-8"))
+        .rstrip(b"=")
+        .decode()
+    )
+    return f"{header}.{payload}.signature"
 
 
 def _mock_client_cm(**method_returns):
@@ -74,7 +96,9 @@ class AuthAndSessionViewsTests(TestCase):
     @patch("wallet.views.auth.get_go_client")
     def test_register_success_sets_session_and_cycles_key(self, mock_get_client):
         user_id = str(uuid.uuid4())
-        cm, _ = _mock_client_cm(register={"user_id": user_id, "access_token": "jwt-reg"})
+        exp = int(time.time()) + 3600
+        jwt_token = _make_jwt(exp=exp)
+        cm, _ = _mock_client_cm(register={"user_id": user_id, "access_token": jwt_token})
         mock_get_client.return_value = cm
 
         # Create initial anonymous session before registration
@@ -96,8 +120,9 @@ class AuthAndSessionViewsTests(TestCase):
         self.assertRedirects(resp, reverse("wallet:dashboard"), fetch_redirect_response=False)
         self.assertNotEqual(self.client.session.session_key, old_key)
         self.assertEqual(self.client.session[SESSION_USER_ID], user_id)
-        self.assertEqual(self.client.session[SESSION_ACCESS_TOKEN], "jwt-reg")
+        self.assertEqual(self.client.session[SESSION_ACCESS_TOKEN], jwt_token)
         self.assertEqual(self.client.session[SESSION_EMAIL], "ivan@example.com")
+        self.assertEqual(self.client.session[SESSION_TOKEN_EXP], float(exp))
 
     @patch("wallet.views.auth.get_go_client")
     def test_register_email_conflict_shows_error(self, mock_get_client):
@@ -121,7 +146,9 @@ class AuthAndSessionViewsTests(TestCase):
     @patch("wallet.views.auth.get_go_client")
     def test_login_respects_safe_next_and_blocks_open_redirect(self, mock_get_client):
         user_id = str(uuid.uuid4())
-        cm, _ = _mock_client_cm(login={"user_id": user_id, "access_token": "jwt-login"})
+        cm, _ = _mock_client_cm(
+            login={"user_id": user_id, "access_token": _make_jwt(exp=int(time.time()) + 3600)}
+        )
         mock_get_client.return_value = cm
 
         # Unsafe external next must not be echoed into hidden input
@@ -174,7 +201,8 @@ class AuthAndSessionViewsTests(TestCase):
     def test_jwt_required_flushes_session_on_401(self, mock_get_client):
         session = self.client.session
         session[SESSION_USER_ID] = str(uuid.uuid4())
-        session[SESSION_ACCESS_TOKEN] = "expired-jwt"
+        session[SESSION_ACCESS_TOKEN] = _make_jwt(exp=int(time.time()) + 3600)
+        session[SESSION_TOKEN_EXP] = time.time() + 3600
         session[SESSION_EMAIL] = "ivan@example.com"
         session.save()
 
@@ -192,7 +220,8 @@ class AuthAndSessionViewsTests(TestCase):
     def test_jwt_required_renders_503_on_transient_timeout(self, mock_get_client):
         session = self.client.session
         session[SESSION_USER_ID] = str(uuid.uuid4())
-        session[SESSION_ACCESS_TOKEN] = "valid-jwt"
+        session[SESSION_ACCESS_TOKEN] = _make_jwt(exp=int(time.time()) + 3600)
+        session[SESSION_TOKEN_EXP] = time.time() + 3600
         session.save()
 
         cm, _ = _mock_client_cm(
@@ -203,3 +232,24 @@ class AuthAndSessionViewsTests(TestCase):
         resp = self.client.get(reverse("wallet:dashboard"))
         self.assertEqual(resp.status_code, 503)
         self.assertIn("no-store", resp.headers.get("Cache-Control", ""))
+
+    def test_extract_jwt_exp_handles_valid_and_invalid_tokens(self):
+        self.assertEqual(extract_jwt_exp(_make_jwt(exp=1700000000)), 1700000000.0)
+        self.assertIsNone(extract_jwt_exp(_make_jwt(exp=None)))
+        self.assertIsNone(extract_jwt_exp(_make_jwt(exp=True)))
+        self.assertIsNone(extract_jwt_exp("not-a-jwt"))
+        self.assertIsNone(extract_jwt_exp("a.!!!invalid-base64!!!.c"))
+
+    def test_expired_jwt_blocks_local_contacts_view_and_flushes_session(self):
+        expired_ts = int(time.time()) - 10
+        session = self.client.session
+        session[SESSION_USER_ID] = str(uuid.uuid4())
+        session[SESSION_ACCESS_TOKEN] = _make_jwt(exp=expired_ts)
+        session[SESSION_TOKEN_EXP] = float(expired_ts)
+        session[SESSION_EMAIL] = "ivan@example.com"
+        session.save()
+
+        resp = self.client.get(reverse("wallet:contacts"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp["Location"], f"{reverse('wallet:login')}?next=/contacts/")
+        self.assertNotIn(SESSION_ACCESS_TOKEN, self.client.session)
